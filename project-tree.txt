@@ -34,21 +34,3 @@
 +--- project-tree.txt
 \--- README.md
 
-
-
-#Powershell cmd for showing neccesary project folder.
-
-$ExcludeDirs = @(
-    ".venv",
-    "venv",
-    "env",
-    "__pycache__",
-    ".git",
-    "node_modules",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    "site-packages",
-    "dist",
-    "build"
-)
