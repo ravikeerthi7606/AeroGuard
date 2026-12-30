@@ -1,0 +1,39 @@
+
+promotion:
+  policy_name: "AeroGuard-MultiObjective-v1"
+
+  required_evidence:
+    - predictive_quality
+    - inference_performance
+    - model_size
+    - memory_usage
+    - reliability
+
+  quality:
+    metrics:
+      - rmse
+      - mae
+      - nasa_score
+      - prediction_bias
+
+  performance:
+    metrics:
+      - mean_latency_ms
+      - p95_latency_ms
+      - throughput_requests_per_second
+
+  resources:
+    metrics:
+      - model_size_mb
+      - memory_usage_mb
+
+  reliability:
+    metrics:
+      - valid_prediction_rate
+      - failure_rate
+
+  missing_evidence_action: "BLOCK"
+  failed_constraint_action: "REJECT"
+
+  approval:
+    automatic: false
