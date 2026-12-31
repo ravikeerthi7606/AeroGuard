@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 from time import perf_counter_ns
-
+import psutil
+import os
 import numpy as np
 import xgboost as xgb
 
@@ -63,24 +64,60 @@ def main():
 
     # 7. Measure one request per engine
     predictions = []
+    actual_values = []
     inference_times_ms = []
+
+    successful_requests = 0
+    failed_requests = 0
+    valid_predictions = 0
+    invalid_predictions = 0
 
     for index in range(len(X_test)):
         request = X_test.iloc[[index]]
 
         start = perf_counter_ns()
-        prediction = model.predict(request)
-        end = perf_counter_ns()
 
-        predictions.append(float(prediction[0]))
-        inference_times_ms.append((end - start) / 1_000_000)
+        try:
+            prediction = model.predict(request)
+            elapsed_ms = (perf_counter_ns() - start) / 1_000_000
 
+            successful_requests += 1
+
+            prediction_value = float(prediction[0])
+
+            if not np.isfinite(prediction_value):
+                invalid_predictions += 1
+                failed_requests += 1
+                continue
+
+            valid_predictions += 1
+            predictions.append(prediction_value)
+            actual_values.append(float(y_true[index]))
+            inference_times_ms.append(elapsed_ms)
+
+        except Exception as exc:
+            elapsed_ms = (perf_counter_ns() - start) / 1_000_000
+
+            failed_requests += 1
+            print(f"Request {index} failed: {exc}")
+
+    total_requests = len(X_test)
+
+    valid_prediction_rate = valid_predictions / total_requests
+    failure_rate = failed_requests / total_requests
+
+    y_true_valid = np.asarray(actual_values)
     y_pred = np.asarray(predictions)
     inference_times_ms = np.asarray(inference_times_ms)
 
+    process = psutil.Process(os.getpid())
+    process_memory_mb = (
+        process.memory_info().rss / (1024 ** 2)
+    )
+
     # 8. Evaluate candidate model
     report = evaluate_model(
-        y_true=y_true,
+        y_true=y_true_valid,
         y_pred=y_pred,
         inference_times_ms=inference_times_ms,
         model_path=MODEL_PATH,
@@ -91,6 +128,20 @@ def main():
     report["dataset"] = "NASA-CMAPSS-FD001"
     report["evaluation_scope"] = "official_test_frozen"
     report["inference_method"] = "sequential_single_engine_requests"
+    report["reliability"] = {
+    "total_requests": total_requests,
+    "successful_requests": successful_requests,
+    "valid_predictions": valid_predictions,
+    "invalid_predictions": invalid_predictions,
+    "failed_requests": failed_requests,
+    "valid_prediction_rate": valid_prediction_rate,
+    "failure_rate": failure_rate,
+}
+    report["resource_efficiency"]["memory_usage_mb"] = (
+    float(process_memory_mb)
+)
+    report["measurement_status"]["memory_usage"] = "measured"
+    report["measurement_status"]["reliability"] = "measured"
 
     # 9. Save report
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

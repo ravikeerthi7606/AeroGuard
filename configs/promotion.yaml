@@ -9,28 +9,50 @@ promotion:
     - memory_usage
     - reliability
 
-  quality:
-    metrics:
-      - rmse
-      - mae
-      - nasa_score
-      - prediction_bias
+  thresholds:
+    rmse:
+      operator: "max"
+      value: 25.0
 
-  performance:
-    metrics:
-      - mean_latency_ms
-      - p95_latency_ms
-      - throughput_requests_per_second
+    mae:
+      operator: "max"
+      value: 18.0
 
-  resources:
-    metrics:
-      - model_size_mb
-      - memory_usage_mb
+    nasa_score:
+      operator: "max"
+      value: 900.0
 
-  reliability:
-    metrics:
-      - valid_prediction_rate
-      - failure_rate
+    prediction_bias:
+      operator: "absolute_max"
+      value: 10.0
+
+    mean_latency_ms:
+      operator: "max"
+      value: 10.0
+
+    p95_latency_ms:
+      operator: "max"
+      value: 15.0
+
+    throughput_requests_per_second:
+      operator: "min"
+      value: 100.0
+
+    model_size_mb:
+      operator: "max"
+      value: 10.0
+
+    memory_usage_mb:
+      operator: "max"
+      value: 512.0
+
+    valid_prediction_rate:
+      operator: "min"
+      value: 0.999
+
+    failure_rate:
+      operator: "max"
+      value: 0.001
 
   missing_evidence_action: "BLOCK"
   failed_constraint_action: "REJECT"
